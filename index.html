@@ -31,10 +31,11 @@
     <p id="sub">Continue where you left off.</p>
     <div class="ctx" id="ctx" hidden></div>
     <div class="btns">
-      <a class="btn primary" id="web" href="#">Continue on the web</a>
+      <a class="btn primary" id="desktop" href="#">Open in Calimero Desktop</a>
+      <a class="btn ghost" id="web" href="#">Continue on the web</a>
       <a class="btn ghost" id="download" href="https://calimero.network/download">Get Calimero Desktop</a>
     </div>
-    <p class="muted">Have the desktop app? It should have opened automatically. <a href="#" id="retry">Try again</a>.</p>
+    <p class="muted">Have the desktop app? <a href="#" id="retry">Open it</a>.</p>
   </div>
 
 <script>
@@ -45,10 +46,25 @@
    on a browser. We offer: continue on web/PWA, or download the desktop.
    The path is /<slug>/<action>?<params>. We carry <params> through untouched. */
 (function () {
+  var DOWNLOAD = "https://calimero.network/download";
+
   var parts = location.pathname.replace(/^\/+/, "").split("/");
   var slug = parts[0] || "";
   var action = parts[1] || "";
   var qs = location.search || "";
+  var params = new URLSearchParams(qs);
+
+  // Nothing actionable → go straight to download (skip a dead-end screen).
+  // Check the ACTUAL payload, not just "any query string": a `join` link is
+  // only actionable with a non-empty `invitation`, so `?_cb=…` or a bare
+  // `/slug/join` still routes to download. Only `join` is gated — other/future
+  // actions may legitimately be payload-less, and a link with no app slug at
+  // all has nothing to route either.
+  var hasInvitation = !!(params.get("invitation") || "").trim();
+  if (!slug || (action === "join" && !hasInvitation)) {
+    location.replace(DOWNLOAD);
+    return;
+  }
 
   // Per-app web frontend map. Extend as apps register their slug + web origin.
   // TODO: source this from the registry (slug -> links.frontend) instead of hardcoding.
@@ -61,6 +77,7 @@
   var titleEl = document.getElementById("title");
   var subEl = document.getElementById("sub");
   var ctxEl = document.getElementById("ctx");
+  var desktopEl = document.getElementById("desktop");
   var webEl = document.getElementById("web");
   var retryEl = document.getElementById("retry");
 
@@ -69,20 +86,28 @@
     if (action) { ctxEl.hidden = false; ctxEl.innerHTML = "Action: <b>" + action + "</b>"; }
   }
 
+  // Windows/Linux bridge: this page can't be intercepted by the OS, so the
+  // "Open in Calimero Desktop" button hands the intent to the installed app via
+  // its custom scheme. It fires on the user's click (a real gesture — reliable,
+  // no auto-magic). macOS never reaches here (AASA opens the app before this
+  // page loads).
+  var schemeUrl = "calimero://" + slug + "/" + action + qs;
+  desktopEl.href = schemeUrl;
+
   var origin = FRONTENDS[slug];
   if (origin) {
     // Continue on web: the app frontend reads the same params on load.
     webEl.href = origin + "/" + qs;
   } else {
+    // Unknown app: no web frontend and no scheme target we trust — download only.
+    desktopEl.hidden = true;
     webEl.textContent = "Learn more about Calimero";
     webEl.href = "https://calimero.network";
-    webEl.classList.remove("primary"); webEl.classList.add("ghost");
     subEl.textContent = slug ? ("We don't recognize the app “" + slug + "”.") : "Continue below.";
   }
 
-  // "Try again": re-navigate to this exact universal link so the OS gets another
-  // chance to hand it to the desktop app (useful right after installing it).
-  retryEl.addEventListener("click", function (e) { e.preventDefault(); location.reload(); });
+  // "Open it": fire the desktop scheme on demand (useful right after installing).
+  retryEl.addEventListener("click", function (e) { e.preventDefault(); location.href = schemeUrl; });
 })();
 </script>
 </body>
