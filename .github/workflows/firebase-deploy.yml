@@ -1,0 +1,30 @@
+name: Deploy to Firebase Hosting
+
+# Deploys links.calimero.network on every push to master. Serves the AASA with
+# the correct Content-Type and rewrites /<slug>/<action> paths to index.html
+# (see firebase.json). PRs get a temporary preview channel for review.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: firebase-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy (${{ github.event_name == 'push' && 'live' || 'preview' }})
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          # live on push to master; a per-PR preview channel otherwise.
+          channelId: ${{ github.event_name == 'push' && 'live' || '' }}
+          # projectId is read from the service account. If the SA spans multiple
+          # projects, set it explicitly:
+          # projectId: <firebase-project-id>
