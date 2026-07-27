@@ -12,7 +12,7 @@ Static hosting for **Calimero deep-links** (Apple Universal Links + web fallback
 
 ## Deploy (CI — no manual steps)
 
-`.github/workflows/firebase-deploy.yml` deploys on every push to `master` (and a per-PR **preview channel** on pull requests). `firebase.json` sets:
+`.github/workflows/firebase-deploy.yml` deploys on every push to `main` (and a per-PR **preview channel** on pull requests). `firebase.json` sets:
 - `Content-Type: application/json` on the AASA path,
 - `appAssociation: "NONE"` so Firebase does **not** auto-generate its own AASA over ours,
 - a `** → /index.html` rewrite so `/<slug>/<action>` paths reach the landing JS.
@@ -25,7 +25,7 @@ The CI needs a Firebase service-account key:
 2. Repo → **Settings → Secrets and variables → Actions → New repository secret** named `FIREBASE_SERVICE_ACCOUNT`, value = the JSON contents.
 3. (Only if the service account spans multiple projects) uncomment `projectId:` in the workflow and set the Firebase project id.
 
-After that, merging to `master` auto-deploys. To deploy by hand instead: `firebase deploy --only hosting` from this directory (needs `firebase login`).
+After that, merging to `main` auto-deploys. To deploy by hand instead: `firebase deploy --only hosting` from this directory (needs `firebase login`).
 
 ## Why Firebase, not GitHub Pages
 

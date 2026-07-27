@@ -1,12 +1,12 @@
 name: Deploy to Firebase Hosting
 
-# Deploys links.calimero.network on every push to master. Serves the AASA with
+# Deploys links.calimero.network on every push to main. Serves the AASA with
 # the correct Content-Type and rewrites /<slug>/<action> paths to index.html
 # (see firebase.json). PRs get a temporary preview channel for review.
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 concurrency:
@@ -23,7 +23,7 @@ jobs:
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          # live on push to master; a per-PR preview channel otherwise.
+          # live on push to main; a per-PR preview channel otherwise.
           channelId: ${{ github.event_name == 'push' && 'live' || '' }}
           # projectId is read from the service account. If the SA spans multiple
           # projects, set it explicitly:
