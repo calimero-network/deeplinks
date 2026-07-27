@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "calimero-links",
     "public": ".",
     "ignore": [
       "firebase.json",
