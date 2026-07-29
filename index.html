@@ -66,9 +66,15 @@
     return;
   }
 
-  // Per-app web frontend map. Extend as apps register their slug + web origin.
-  // TODO: source this from the registry (slug -> links.frontend) instead of hardcoding.
+  // Per-app web frontend map. Keyed by the app's PACKAGE (the registry
+  // identifier / deep-link slug, e.g. `com.calimero.curb`) — the same value the
+  // invite builders emit and the desktop resolves by `Application.package`.
+  // Friendly-name keys are kept for links minted before the package-slug switch.
+  // TODO: source this from the registry (package -> links.frontend) instead of hardcoding.
   var FRONTENDS = {
+    // Package slugs (canonical — match the .mpk manifest `package` field).
+    "com.calimero.curb":  "https://mero-chat.vercel.app",
+    // Legacy friendly-name slugs (pre package-slug links) — keep for back-compat.
     "mero-chat":  "https://mero-chat.vercel.app",
     "mero-drive": "https://mero-drive.vercel.app",
     "mero-meet":  "https://mero-meet.vercel.app"
