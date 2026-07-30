@@ -47,6 +47,7 @@
    The path is /<slug>/<action>?<params>. We carry <params> through untouched. */
 (function () {
   var DOWNLOAD = "https://calimero.network/download";
+  var REGISTRY = "https://apps.calimero.network";
 
   var parts = location.pathname.replace(/^\/+/, "").split("/");
   var slug = parts[0] || "";
@@ -66,21 +67,6 @@
     return;
   }
 
-  // Per-app web frontend map. Keyed by the app's PACKAGE (the registry
-  // identifier / deep-link slug, e.g. `com.calimero.curb`) — the same value the
-  // invite builders emit and the desktop resolves by `Application.package`.
-  // Friendly-name keys are kept for links minted before the package-slug switch.
-  // TODO: source this from the registry (package -> links.frontend) instead of hardcoding.
-  var FRONTENDS = {
-    // Package slugs (canonical — match the .mpk manifest `package` field).
-    "com.calimero.chat":  "https://mero-chat-pwa.vercel.app",
-    "com.calimero.curb":  "https://mero-chat.vercel.app",
-    // Legacy friendly-name slugs (pre package-slug links) — keep for back-compat.
-    "mero-chat":  "https://mero-chat.vercel.app",
-    "mero-drive": "https://mero-drive.vercel.app",
-    "mero-meet":  "https://mero-meet.vercel.app"
-  };
-
   var titleEl = document.getElementById("title");
   var subEl = document.getElementById("sub");
   var ctxEl = document.getElementById("ctx");
@@ -88,33 +74,89 @@
   var webEl = document.getElementById("web");
   var retryEl = document.getElementById("retry");
 
-  if (slug) {
-    titleEl.textContent = "Open " + slug + " in Calimero";
-    if (action) { ctxEl.hidden = false; ctxEl.innerHTML = "Action: <b>" + action + "</b>"; }
-  }
+  titleEl.textContent = "Open " + slug + " in Calimero";
+  if (action) { ctxEl.hidden = false; ctxEl.innerHTML = "Action: <b>" + action + "</b>"; }
 
   // Windows/Linux bridge: this page can't be intercepted by the OS, so the
   // "Open in Calimero Desktop" button hands the intent to the installed app via
-  // its custom scheme. It fires on the user's click (a real gesture — reliable,
-  // no auto-magic). macOS never reaches here (AASA opens the app before this
-  // page loads).
+  // its custom scheme — the desktop resolves + installs by Application.package
+  // (= the slug), so no registry lookup is needed for this. It fires on the
+  // user's click (a real gesture — reliable). macOS never reaches here (AASA
+  // opens the app before this page loads).
   var schemeUrl = "calimero://" + slug + "/" + action + qs;
   desktopEl.href = schemeUrl;
+  retryEl.addEventListener("click", function (e) { e.preventDefault(); location.href = schemeUrl; });
 
-  var origin = FRONTENDS[slug];
-  if (origin) {
-    // Continue on web: the app frontend reads the same params on load.
-    webEl.href = origin + "/" + qs;
-  } else {
-    // Unknown app: no web frontend and no scheme target we trust — download only.
-    desktopEl.hidden = true;
-    webEl.textContent = "Learn more about Calimero";
-    webEl.href = "https://calimero.network";
-    subEl.textContent = slug ? ("We don't recognize the app “" + slug + "”.") : "Continue below.";
+  // The web frontend is NOT hardcoded — resolve it from the App Registry by the
+  // app's package (the slug). The registry returns the published bundles for a
+  // package; each carries `links.frontend`, and we use the newest version's.
+  // This keeps the landing page authority-free: onboarding or moving an app is a
+  // registry change, never an edit here. CORS on the registry is open (`*`).
+  function setWeb(href, text) {
+    webEl.href = href;
+    webEl.textContent = text;
+    webEl.style.pointerEvents = "";
+    webEl.style.opacity = "";
+    webEl.removeAttribute("aria-disabled");
+  }
+  // Pending state until the registry answers (desktop + download already work).
+  webEl.setAttribute("aria-disabled", "true");
+  webEl.style.pointerEvents = "none";
+  webEl.style.opacity = "0.6";
+  webEl.textContent = "Finding the web app…";
+
+  function cmpVer(a, b) {
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var d = (a[i] || 0) - (b[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+  function newestFrontend(bundles) {
+    var best = null, bestKey = null;
+    for (var i = 0; i < bundles.length; i++) {
+      var b = bundles[i] || {};
+      var f = b.links && b.links.frontend;
+      if (!f) continue;
+      var key = String(b.appVersion || "0").split(".").map(function (n) {
+        return parseInt(String(n).replace(/\D/g, ""), 10) || 0;
+      });
+      if (!bestKey || cmpVer(key, bestKey) > 0) { best = f; bestKey = key; }
+    }
+    return best;
   }
 
-  // "Open it": fire the desktop scheme on demand (useful right after installing).
-  retryEl.addEventListener("click", function (e) { e.preventDefault(); location.href = schemeUrl; });
+  var ctrl = new AbortController();
+  var to = setTimeout(function () { ctrl.abort(); }, 6000);
+  fetch(REGISTRY + "/api/v2/bundles?package=" + encodeURIComponent(slug), { signal: ctrl.signal })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (data) {
+      clearTimeout(to);
+      var bundles = Array.isArray(data) ? data : (data ? [data] : []);
+      if (!bundles.length) {
+        // Package not published — the desktop can't install it either.
+        desktopEl.hidden = true;
+        subEl.textContent = "We don't recognize the app “" + slug + "”.";
+        setWeb("https://calimero.network", "Learn more about Calimero");
+        return;
+      }
+      var frontend = newestFrontend(bundles);
+      if (!frontend) {
+        // Published, but declares no web frontend → desktop-only.
+        webEl.hidden = true;
+        subEl.textContent = "This app opens in Calimero Desktop.";
+        return;
+      }
+      // Carry the params through untouched; the app reads them on load.
+      setWeb(frontend.replace(/\/+$/, "") + "/" + qs, "Continue on the web");
+    })
+    .catch(function () {
+      clearTimeout(to);
+      // Registry unreachable — can't resolve a web target. Keep the desktop
+      // scheme (best effort) and point the secondary button at download.
+      subEl.textContent = "Couldn't reach the app registry — open in Desktop, or download it.";
+      setWeb(DOWNLOAD, "Download Calimero Desktop");
+    });
 })();
 </script>
 </body>
