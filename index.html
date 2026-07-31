@@ -3,37 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Open in Calimero</title>
 <style>
-  :root{ --bg:#0e141d; --panel:#141d29; --ink:#e7edf4; --dim:#94a3b4; --teal:#5cc8c2; --line:rgba(255,255,255,.1);
-    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-  @media (prefers-color-scheme: light){ :root{ --bg:#f5f7fa; --panel:#fff; --ink:#0e141d; --dim:#55606e; --line:rgba(0,0,0,.1);} }
-  *{box-sizing:border-box} html,body{height:100%}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);display:grid;place-items:center;padding:24px;line-height:1.5}
-  .card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px 28px;text-align:center;box-shadow:0 20px 60px -30px rgba(0,0,0,.5)}
-  .mark{width:56px;height:56px;margin:0 auto 18px;display:block}
-  h1{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
-  p{color:var(--dim);font-size:14.5px;margin:0 0 22px}
-  .ctx{font-size:13px;color:var(--dim);background:rgba(92,200,194,.08);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 22px;word-break:break-word}
-  .ctx b{color:var(--ink)}
-  .btns{display:flex;flex-direction:column;gap:10px}
-  a.btn{display:block;padding:13px 16px;border-radius:11px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid transparent}
-  .primary{background:var(--teal);color:#06231f}
-  .ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-  .muted{color:var(--dim);font-size:12.5px;margin-top:18px}
-  .muted a{color:var(--teal)}
+  @font-face{font-family:"Power Grotesk";src:url("/fonts/PowerGrotesk-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:"Power Grotesk";src:url("/fonts/PowerGrotesk-Black.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap}
+
+  :root{
+    --bg:#131215; --panel:#191820; --ink:#fcfcfc; --dim:#9a9aa2;
+    --lime:#a4ff11; --line:rgba(255,255,255,.09);
+    --grotesk:"Power Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--ink);font-family:var(--sans);line-height:1.55;
+    display:grid;place-items:center;padding:24px;
+    background:
+      /* faint isometric-ish vertical rhythm, echoing calimero.network */
+      linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/72px 100%,
+      radial-gradient(120% 80% at 50% -10%,rgba(164,255,17,.08),transparent 60%),
+      var(--bg);
+  }
+  .card{
+    width:100%;max-width:430px;background:var(--panel);
+    border:1px solid var(--line);padding:38px 30px 30px;text-align:center;
+    box-shadow:0 40px 90px -50px rgba(0,0,0,.9);
+  }
+  .mark{width:46px;height:46px;margin:0 auto 22px;display:block;color:var(--lime)}
+  h1{
+    font-family:var(--grotesk);font-weight:900;font-size:27px;line-height:1.08;
+    letter-spacing:-.01em;margin:0 0 8px;
+  }
+  h1 .hl{color:var(--lime)}
+  p.sub{color:var(--dim);font-size:14.5px;margin:0 0 24px}
+  .ctx{
+    font-size:11.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;
+    border:1px solid var(--line);padding:9px 12px;margin:0 0 24px;word-break:break-word;
+  }
+  .ctx b{color:var(--lime);font-weight:700}
+  .btns{display:flex;flex-direction:column;gap:11px}
+  a.btn{
+    display:block;padding:14px 18px;font-family:var(--grotesk);font-weight:900;
+    font-size:13px;letter-spacing:.09em;text-transform:uppercase;text-decoration:none;
+    border:1px solid transparent;transition:filter .12s ease,background .12s ease,color .12s ease;
+  }
+  a.btn:active{transform:translateY(1px)}
+  a.btn[hidden]{display:none}/* respect the JS `hidden` toggle (display:block would defeat it) */
+  .primary{background:var(--lime);color:#0b0d07}
+  .primary:hover{filter:brightness(1.08)}
+  .ghost{background:transparent;color:var(--lime);border-color:var(--lime)}
+  .ghost:hover{background:rgba(164,255,17,.1)}
+  .plain{background:transparent;color:var(--dim);border-color:var(--line)}
+  .plain:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
+  .muted{color:var(--dim);font-size:12.5px;margin:20px 0 0}
+  .muted a{color:var(--lime);text-decoration:none}
+  .muted a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
   <div class="card">
-    <svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0e141d"/><path d="M120 150c60-40 210-40 270 0M150 220c50-24 160-24 210 0M256 150v212M180 320c40 24 110 24 152 0" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/></svg>
-    <h1 id="title">Open this in Calimero</h1>
-    <p id="sub">Continue where you left off.</p>
+    <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M1.99632 3.66395C10.2525 -1.05691 20.1869 0.184693 24.2979 1.44236C25.0644 1.67684 25.4946 2.48488 25.2588 3.24717C25.0231 4.00945 24.2106 4.43732 23.4441 4.20284C19.7461 3.07152 10.7334 1.99954 3.44373 6.16776C3.28333 6.25948 3.19314 6.42741 3.20159 6.60239C3.47851 12.3364 6.47521 23.2787 16.7996 28.9983C17.5001 29.3864 17.7517 30.2659 17.3615 30.9626C16.9712 31.6593 16.087 31.9095 15.3864 31.5214C3.84624 25.1282 0.603905 13.0137 0.300971 6.74094C0.239834 5.47501 0.899242 4.29125 1.99632 3.66395Z" fill="currentColor"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M29.5664 3.54671C30.3672 3.50486 31.0505 4.11657 31.0926 4.91301C31.6451 15.3703 26.1856 23.0399 22.6668 26.2841C21.7845 27.0975 20.4667 27.4148 19.261 26.8993C16.7595 25.8296 14.3382 23.5793 12.3718 21.3349C10.3763 19.0573 8.71015 16.623 7.73874 14.9886C7.33067 14.3021 7.55948 13.4165 8.2498 13.0107C8.94011 12.6048 9.83053 12.8324 10.2386 13.519C11.1313 15.0208 12.6959 17.3086 14.5612 19.4376C16.4557 21.5999 18.5252 23.4409 20.4081 24.246C20.4598 24.2681 20.5711 24.2781 20.6926 24.166C23.7736 21.3254 28.6877 14.4342 28.1926 5.06455C28.1506 4.26812 28.7656 3.58855 29.5664 3.54671Z" fill="currentColor"/>
+    </svg>
+    <h1 id="title">Open this in <span class="hl">Calimero</span></h1>
+    <p class="sub" id="sub">Continue where you left off.</p>
     <div class="ctx" id="ctx" hidden></div>
     <div class="btns">
       <a class="btn primary" id="desktop" href="#">Open in Calimero Desktop</a>
       <a class="btn ghost" id="web" href="#">Continue on the web</a>
-      <a class="btn ghost" id="download" href="https://calimero.network/download">Get Calimero Desktop</a>
+      <a class="btn plain" id="download" href="https://calimero.network/download">Get Calimero Desktop</a>
     </div>
     <p class="muted">Have the desktop app? <a href="#" id="retry">Open it</a>.</p>
   </div>
@@ -74,8 +115,8 @@
   var webEl = document.getElementById("web");
   var retryEl = document.getElementById("retry");
 
-  titleEl.textContent = "Open " + slug + " in Calimero";
-  if (action) { ctxEl.hidden = false; ctxEl.innerHTML = "Action: <b>" + action + "</b>"; }
+  titleEl.innerHTML = "Open " + slug + " in <span class=\"hl\">Calimero</span>";
+  if (action) { ctxEl.hidden = false; ctxEl.innerHTML = "Action &middot; <b>" + action + "</b>"; }
 
   // Windows/Linux bridge: this page can't be intercepted by the OS, so the
   // "Open in Calimero Desktop" button hands the intent to the installed app via
