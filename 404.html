@@ -20,8 +20,6 @@
   a.btn{display:block;padding:13px 16px;border-radius:11px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid transparent}
   .primary{background:var(--teal);color:#06231f}
   .ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-  .muted{color:var(--dim);font-size:12.5px;margin-top:18px}
-  .muted a{color:var(--teal)}
 </style>
 </head>
 <body>
@@ -32,17 +30,11 @@
     <div class="ctx" id="ctx" hidden></div>
     <div class="btns">
       <a class="btn primary" id="web" href="#">Continue on the web</a>
-      <a class="btn ghost" id="download" href="https://calimero.network/download">Get Calimero Desktop</a>
     </div>
-    <p class="muted">Have the desktop app? It should have opened automatically. <a href="#" id="retry">Try again</a>.</p>
   </div>
 
 <script>
-/* Universal-link landing page for links.calimero.network.
-   If Calimero Desktop is installed + associated with this domain, macOS/iOS
-   intercept the link BEFORE this page loads and open the app. If you see this
-   page, the OS did not intercept — so this app isn't installed here, or we're
-   on a browser. We offer: continue on web/PWA, or download the desktop.
+/* Fallback landing page for links.calimero.network.
    The path is /<slug>/<action>?<params>. We carry <params> through untouched. */
 (function () {
   var parts = location.pathname.replace(/^\/+/, "").split("/");
@@ -62,7 +54,6 @@
   var subEl = document.getElementById("sub");
   var ctxEl = document.getElementById("ctx");
   var webEl = document.getElementById("web");
-  var retryEl = document.getElementById("retry");
 
   if (slug) {
     titleEl.textContent = "Open " + slug + " in Calimero";
@@ -79,10 +70,6 @@
     webEl.classList.remove("primary"); webEl.classList.add("ghost");
     subEl.textContent = slug ? ("We don't recognize the app “" + slug + "”.") : "Continue below.";
   }
-
-  // "Try again": re-navigate to this exact universal link so the OS gets another
-  // chance to hand it to the desktop app (useful right after installing it).
-  retryEl.addEventListener("click", function (e) { e.preventDefault(); location.reload(); });
 })();
 </script>
 </body>
